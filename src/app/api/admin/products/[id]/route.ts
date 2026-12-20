@@ -3,6 +3,8 @@ import { query } from '@/lib/db'
 import { requireAdmin } from '@/lib/admin-guard'
 import { sanitizeImageUrls } from '@/lib/parse-image-urls'
 import { parseVariantsInput, saveVariants } from '@/lib/products'
+import { slugifyAz } from '@/lib/slug'
+import { recordSlugChange } from '@/lib/site-settings'
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await requireAdmin(req)
@@ -21,7 +23,17 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ success: true })
     }
 
-    const { name, slug, description, ingredients, howToUse, price, images, categoryId, status, variantImages } = body
+    const { description, ingredients, howToUse, price, images, categoryId, status, variantImages } = body
+    const name = typeof body.name === 'string' ? body.name.trim() : ''
+    const slug = slugifyAz(typeof body.slug === 'string' && body.slug ? body.slug : name)
+    if (!name || !slug) return NextResponse.json({ error: 'Ad və link boş ola bilməz' }, { status: 400 })
+
+    const current = await query<{ slug: string }>('SELECT slug FROM products WHERE id = $1', [id])
+    if (!current.rows[0]) return NextResponse.json({ error: 'Məhsul tapılmadı' }, { status: 404 })
+    const taken = await query('SELECT 1 FROM products WHERE slug = $1 AND id <> $2', [slug, id])
+    if (taken.rows.length > 0) {
+      return NextResponse.json({ error: 'Bu link artıq başqa məhsulda istifadə olunur' }, { status: 409 })
+    }
 
     // Variants are only touched when the request carries them, so other callers can't wipe them.
     const updateVariants = Array.isArray(body.variants)
@@ -55,6 +67,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       ]
     )
     if (updateVariants) await saveVariants(id, variants)
+    // Keep the old URL working (308 to the new one) — see getSlugRedirects.
+    // A failure here must not report the (already saved) update as failed.
+    await recordSlugChange(current.rows[0].slug, slug, id).catch((err) =>
+      console.error('Slug redirect record error:', err)
+    )
 
     return NextResponse.json({ success: true })
   } catch (err) {

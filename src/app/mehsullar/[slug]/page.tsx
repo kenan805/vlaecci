@@ -5,7 +5,7 @@ import { ProductDetail } from '@/components/ProductDetail'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { getProductBySlug, type ProductDetail as ProductDetailData } from '@/lib/products'
+import { findRenamedProductSlug, getProductBySlug, type ProductDetail as ProductDetailData } from '@/lib/products'
 import { listHairTypes } from '@/lib/hair-types'
 import { absoluteUrl, pageMetadata, toMetaDescription } from '@/lib/site'
 import { productJsonLd } from '@/lib/structured-data'
@@ -25,8 +25,11 @@ async function loadProduct(slug: string): Promise<ProductDetailData> {
   const lower = slug.toLowerCase()
   if (slug !== lower) permanentRedirect(`/mehsullar/${encodeURIComponent(lower)}`)
   const product = await getProductBySlug(slug)
-  if (!product) notFound()
-  return product
+  if (product) return product
+  // An old URL of a product whose link was renamed in the admin → 308 to its current URL.
+  const renamed = await findRenamedProductSlug(slug)
+  if (renamed) permanentRedirect(`/mehsullar/${encodeURIComponent(renamed)}`)
+  notFound()
 }
 
 function productDescription(product: ProductDetailData): string {
