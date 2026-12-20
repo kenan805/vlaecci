@@ -90,6 +90,8 @@ function CompareImage({ before, after, alt }: { before: string; after: string; a
       <img
         src={after}
         alt={`${alt} — sonra`}
+        loading="lazy"
+        decoding="async"
         className="absolute inset-0 h-full w-full object-cover"
         draggable={false}
       />
@@ -98,6 +100,8 @@ function CompareImage({ before, after, alt }: { before: string; after: string; a
         <img
           src={before}
           alt={`${alt} — əvvəl`}
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
           draggable={false}
         />
@@ -277,9 +281,9 @@ export function BeforeAfterSlider({ results }: { results: BeforeAfterResult[] })
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={r.beforeImage} alt="" className="h-full w-1/2 object-cover" />
+                  <img src={r.beforeImage} alt="" loading="lazy" decoding="async" className="h-full w-1/2 object-cover" />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={r.afterImage} alt="" className="h-full w-1/2 object-cover" />
+                  <img src={r.afterImage} alt="" loading="lazy" decoding="async" className="h-full w-1/2 object-cover" />
                 </button>
               ))}
             </div>

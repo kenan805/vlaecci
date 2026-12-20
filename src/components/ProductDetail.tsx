@@ -139,7 +139,7 @@ export function ProductDetail({ product, hairTypes, initialVariantId }: ProductD
                 alt={product.name}
                 fill
                 className="object-cover"
-                sizes="(max-width: 768px) 100vw, 50vw"
+                sizes="(max-width: 767px) 100vw, 560px"
                 priority
               />
             ) : (
@@ -155,6 +155,8 @@ export function ProductDetail({ product, hairTypes, initialVariantId }: ProductD
                   key={i}
                   type="button"
                   onClick={() => setActiveImage(i)}
+                  aria-label={`Şəkil ${i + 1}`}
+                  aria-pressed={activeImage === i}
                   className={`relative w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 border-2 ${
                     activeImage === i ? 'border-brown-300' : 'border-transparent'
                   }`}
@@ -171,9 +173,9 @@ export function ProductDetail({ product, hairTypes, initialVariantId }: ProductD
             >
               <span className="relative flex h-16 w-24 shrink-0 overflow-hidden rounded-xl ring-1 ring-brown-300/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={teaser.beforeImage} alt="" className="h-full w-1/2 object-cover" />
+                <img src={teaser.beforeImage} alt="" loading="lazy" decoding="async" className="h-full w-1/2 object-cover" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={teaser.afterImage} alt="" className="h-full w-1/2 object-cover" />
+                <img src={teaser.afterImage} alt="" loading="lazy" decoding="async" className="h-full w-1/2 object-cover" />
                 <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/90" />
               </span>
               <span className="min-w-0 flex-1">
@@ -446,7 +448,6 @@ export function ProductDetail({ product, hairTypes, initialVariantId }: ProductD
                 <button
                   type="button"
                   onClick={() => setReviewFormOpen(true)}
-                  aria-controls="review-form"
                   className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-brown-300 px-6 text-sm font-medium text-cream-50 shadow-sm hover:bg-brown-400 transition-colors"
                 >
                   <PenLine size={17} />
