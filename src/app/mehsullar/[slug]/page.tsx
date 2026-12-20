@@ -8,6 +8,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getProductBySlug, type ProductDetail as ProductDetailData } from '@/lib/products'
 import { listHairTypes } from '@/lib/hair-types'
 import { absoluteUrl, pageMetadata, toMetaDescription } from '@/lib/site'
+import { productJsonLd } from '@/lib/structured-data'
 
 export const dynamic = 'force-dynamic'
 export const dynamicParams = true
@@ -59,6 +60,7 @@ export default async function ProductPage({ params }: Params) {
     <>
       <Header />
       <main className="pt-24 pb-16 min-h-screen">
+        <JsonLd data={productJsonLd(product)} />
         <JsonLd
           data={{
             '@context': 'https://schema.org',
