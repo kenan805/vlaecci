@@ -37,6 +37,11 @@ export const metadata: Metadata = {
     images: [DEFAULT_OG_IMAGE],
   },
   robots: isIndexable() ? { index: true, follow: true } : { index: false, follow: false },
+  // Search Console "URL prefix" verification (fallback when the DNS TXT record can't be used).
+  // Set GOOGLE_SITE_VERIFICATION in Vercel → Production to the token from the HTML-tag method.
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
 }
 
 export default function RootLayout({
