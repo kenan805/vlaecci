@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic'
 export const dynamicParams = true
 
 type Params = { params: Promise<{ slug: string }> }
+type PageProps = Params & { searchParams: Promise<{ variant?: string | string[] }> }
 
 /**
  * Resolves the product or ends the request. Called from generateMetadata, which Next.js
@@ -46,8 +47,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   })
 }
 
-export default async function ProductPage({ params }: Params) {
+export default async function ProductPage({ params, searchParams }: PageProps) {
   const { slug } = await params
+  const { variant } = await searchParams
   const [product, hairTypes] = await Promise.all([loadProduct(slug), listHairTypes(true)])
 
   const crumbs = [
@@ -77,7 +79,11 @@ export default async function ProductPage({ params }: Params) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 mb-8">
           <Breadcrumbs items={crumbs} />
         </div>
-        <ProductDetail product={product} hairTypes={hairTypes.map(({ id, label }) => ({ id, label }))} />
+        <ProductDetail
+          product={product}
+          hairTypes={hairTypes.map(({ id, label }) => ({ id, label }))}
+          initialVariantId={typeof variant === 'string' ? variant : null}
+        />
       </main>
       <Footer />
     </>

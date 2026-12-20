@@ -37,6 +37,8 @@ interface ProductDetailProps {
   product: ProductDetailType
   /** Active hair types offered on the review form. */
   hairTypes: { id: string; label: string }[]
+  /** Variant preselected from the URL (?variant=<id>), e.g. when arriving from a Shopping result. */
+  initialVariantId?: string | null
 }
 
 function Section({ title, children, defaultOpen = true }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
@@ -56,9 +58,13 @@ function Section({ title, children, defaultOpen = true }: { title: string; child
   )
 }
 
-export function ProductDetail({ product, hairTypes }: ProductDetailProps) {
+export function ProductDetail({ product, hairTypes, initialVariantId }: ProductDetailProps) {
   const [activeImage, setActiveImage] = useState(0)
-  const [variantId, setVariantId] = useState<string | null>(product.variants?.[0]?.id ?? null)
+  const [variantId, setVariantId] = useState<string | null>(
+    (initialVariantId && product.variants?.some((v) => v.id === initialVariantId) ? initialVariantId : null) ??
+      product.variants?.[0]?.id ??
+      null
+  )
   const variant = product.variants?.find((v) => v.id === variantId) ?? null
   const shownImages = variantImages(product.images || [], variant, product.variantImages)
   const images = shownImages.length ? shownImages : ['']

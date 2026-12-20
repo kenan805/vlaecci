@@ -19,8 +19,12 @@ const MAX_REVIEWS = 10
 const price = (n: number) => n.toFixed(2)
 const brand = { '@type': 'Brand', name: SITE_NAME }
 
-/** Active products are sold to order; the shop has no stock tracking (agreed: active = in stock). */
+/**
+ * Active products are sold to order; the shop has no stock tracking (agreed: active = in stock).
+ * Merchant listings need a price above zero, so a zero price gets no offer at all.
+ */
 function offer(url: string, amount: number, sku?: string): JsonLdObject {
+  if (!(amount > 0)) return {}
   return {
     '@type': 'Offer',
     url,
@@ -36,6 +40,11 @@ function offer(url: string, amount: number, sku?: string): JsonLdObject {
 function isoDate(value: unknown): { datePublished?: string } {
   const d = new Date(value as string)
   return Number.isNaN(d.getTime()) ? {} : { datePublished: d.toISOString().slice(0, 10) }
+}
+
+function offerNode(url: string, amount: number, sku?: string): JsonLdObject {
+  const o = offer(url, amount, sku)
+  return Object.keys(o).length > 0 ? { offers: o } : {}
 }
 
 function reviewNodes(reviews: ProductReview[]): JsonLdObject[] {
@@ -101,7 +110,7 @@ export function productJsonLd(product: ProductDetail): JsonLdObject {
       sku: only?.id ?? product.id,
       ...common,
       ...(only ? { size: variantSize(only) } : {}),
-      offers: offer(url, only ? only.price : product.price),
+      ...offerNode(url, only ? only.price : product.price),
       ...ratingNodes(product),
     }
   }
@@ -117,7 +126,9 @@ export function productJsonLd(product: ProductDetail): JsonLdObject {
       ...(own.length > 0 ? { image: own } : {}),
       brand,
       size,
-      offers: offer(url, v.price, v.id),
+      // Google's single-page variant pattern: each variant offer links to the page with that
+      // variant preselected; the canonical URL stays the plain product page.
+      ...offerNode(`${url}?variant=${encodeURIComponent(v.id)}`, v.price, v.id),
     }
   }
 
