@@ -6,6 +6,7 @@ import { mapReviewRow, REVIEW_COLUMNS, REVIEW_FROM, type ReviewRow } from './rev
 import { sortReviewsForDisplay } from './review-order'
 import { isVariantUnit, type ProductVariant, type VariantUnit } from './variants'
 import { listResults, type BeforeAfterResult } from './home-content'
+import { getSlugRedirects } from './site-settings'
 
 export function parseImages(images: unknown): string[] {
   if (Array.isArray(images)) return sanitizeImageUrls(images)
@@ -99,7 +100,7 @@ export const getProductBySlug = cache(async (slug: string): Promise<ProductDetai
 
   return {
     id: row.id,
-    name: row.name,
+    name: row.name.trim(),
     slug: row.slug,
     description: row.description || '',
     ingredients: row.ingredients || '',
@@ -168,7 +169,7 @@ export async function listActiveProducts(): Promise<ProductListItem[]> {
 
   return result.rows.map((p) => ({
     id: p.id,
-    name: p.name,
+    name: p.name.trim(),
     slug: p.slug,
     description: p.description,
     price: Number(p.price),
@@ -191,6 +192,25 @@ export async function listIndexableProducts(): Promise<{ slug: string; updatedAt
      ORDER BY p.created_at DESC`
   )
   return result.rows.map((r) => ({ slug: r.slug, updatedAt: r.updated_at ?? r.created_at ?? null }))
+}
+
+/**
+ * Current slug of the product that used to live at `oldSlug` (its URL was renamed in the admin),
+ * or null. Only active products in active categories count, as on the product page itself.
+ */
+export async function findRenamedProductSlug(oldSlug: string): Promise<string | null> {
+  const productId = (await getSlugRedirects())[oldSlug]
+  if (!productId) return null
+  const result = await query<{ slug: string }>(
+    `SELECT p.slug
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     WHERE p.id = $1 AND COALESCE(p.status, 'active') = 'active'
+       AND COALESCE(c.is_active, true) = true`,
+    [productId]
+  )
+  const slug = result.rows[0]?.slug
+  return slug && slug !== oldSlug ? slug : null
 }
 
 /* ------------------------------------------------------------------ */
