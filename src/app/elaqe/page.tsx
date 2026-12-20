@@ -1,8 +1,15 @@
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { ContactForm } from '@/components/ContactForm'
+import { pageMetadata } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata = pageMetadata({
+  title: 'Əlaqə',
+  description: 'VLAECCI ilə əlaqə: təklif, şikayət və ya sifariş sorğusu üçün bizə yazın.',
+  path: '/elaqe',
+})
 
 export default function ContactPage() {
   return (

@@ -3,6 +3,15 @@ import { Playfair_Display, DM_Sans } from 'next/font/google'
 import './globals.css'
 import { NavigationLoader } from '@/components/NavigationLoader'
 import { CartProvider } from '@/lib/cart'
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_TITLE,
+  SITE_LOCALE,
+  SITE_NAME,
+  SITE_URL,
+  isIndexable,
+} from '@/lib/site'
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -14,9 +23,20 @@ const dmSans = DM_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'VLAECCI | Dermatoloq Təsdiqli Saç Baxımı',
-  description: 'Saç tökülməsi, zəif saç və yavaş böyümə problemi yaşayan qadınlar üçün təbii, dermatoloq təsdiqli saç baxım məhsulları.',
-  keywords: 'saç baxımı, saç serumu, saç tökülməsi, təbii saç baxımı, VLAECCI',
+  metadataBase: new URL(SITE_URL),
+  title: { default: DEFAULT_TITLE, template: `%s | ${SITE_NAME}` },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  // Pages without their own canonical (404, admin, cart) don't get one, so none is set here.
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    locale: SITE_LOCALE,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  robots: isIndexable() ? { index: true, follow: true } : { index: false, follow: false },
 }
 
 export default function RootLayout({

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ProductImage } from './ProductImage'
 import Link from 'next/link'
 import {
-  ArrowLeft,
   ArrowDown,
   PenLine,
   ChevronDown,
@@ -125,14 +124,6 @@ export function ProductDetail({ product, hairTypes }: ProductDetailProps) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6">
-      <Link
-        href="/mehsullar"
-        className="inline-flex items-center gap-2 text-brown-100 hover:text-brown-300 mb-8 text-sm"
-      >
-        <ArrowLeft size={16} />
-        Məhsullara qayıt
-      </Link>
-
       <div className="grid md:grid-cols-2 gap-12 mb-16">
         <div>
           <div className="aspect-square rounded-2xl overflow-hidden bg-sand-200/30 relative mb-4">

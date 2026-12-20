@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import { cache } from 'react'
 import { query } from './db'
 import { sanitizeImageUrls } from './parse-image-urls'
 import { mapReviewRow, REVIEW_COLUMNS, REVIEW_FROM, type ReviewRow } from './reviews'
@@ -58,7 +59,8 @@ export interface ProductDetail {
   rating: ProductRating
 }
 
-export async function getProductBySlug(slug: string): Promise<ProductDetail | null> {
+/** Memoized per request, so generateMetadata and the page share one set of queries. */
+export const getProductBySlug = cache(async (slug: string): Promise<ProductDetail | null> => {
   const result = await query<{
     id: string
     name: string
@@ -116,15 +118,79 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
     ),
     rating: toRating(row.rating_avg, row.rating_count),
   }
-}
+})
 
 export function toRating(avg: string | number | null, count: number | null): ProductRating {
   return { average: Number(avg) || 0, count: Number(count) || 0 }
 }
 
-export async function getAllProductSlugs(): Promise<string[]> {
-  const result = await query<{ slug: string }>('SELECT slug FROM products ORDER BY created_at DESC')
-  return result.rows.map((r) => r.slug)
+/** Product card data for the public catalogue (/mehsullar and GET /api/products). */
+export interface ProductListItem {
+  id: string
+  name: string
+  slug: string
+  description: string
+  price: number
+  images: string[]
+  variants: ProductVariant[]
+  variantImages: boolean
+  rating: ProductRating
+  category: { name: string }
+}
+
+/** Active products in active categories, newest first. */
+export async function listActiveProducts(): Promise<ProductListItem[]> {
+  const result = await query<{
+    id: string
+    name: string
+    slug: string
+    description: string
+    price: string
+    images: unknown
+    variant_images: boolean | null
+    rating_avg: string | null
+    rating_count: number | null
+    category_name: string
+  }>(
+    `SELECT p.id, p.name, p.slug, p.description, p.price, p.images, p.variant_images,
+            p.rating_avg, p.rating_count, c.name AS category_name
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     WHERE COALESCE(p.status, 'active') = 'active'
+       AND COALESCE(c.is_active, true) = true
+     ORDER BY p.created_at DESC`
+  )
+
+  const variantsByProduct = await loadVariants(
+    result.rows.map((p) => p.id),
+    true
+  )
+
+  return result.rows.map((p) => ({
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    description: p.description,
+    price: Number(p.price),
+    images: parseImages(p.images),
+    variants: variantsByProduct.get(p.id) ?? [],
+    variantImages: p.variant_images ?? false,
+    rating: toRating(p.rating_avg, p.rating_count),
+    category: { name: p.category_name },
+  }))
+}
+
+/** Slugs and last-modified dates of every publicly visible product (same filter as the product page). */
+export async function listIndexableProducts(): Promise<{ slug: string; updatedAt: Date | null }[]> {
+  const result = await query<{ slug: string; updated_at: Date | null; created_at: Date | null }>(
+    `SELECT p.slug, p.updated_at, p.created_at
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     WHERE COALESCE(p.status, 'active') = 'active'
+       AND COALESCE(c.is_active, true) = true
+     ORDER BY p.created_at DESC`
+  )
+  return result.rows.map((r) => ({ slug: r.slug, updatedAt: r.updated_at ?? r.created_at ?? null }))
 }
 
 /* ------------------------------------------------------------------ */

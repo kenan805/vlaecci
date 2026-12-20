@@ -57,7 +57,7 @@ export function Hero() {
             <ArrowRight size={18} />
           </Link>
           <Link
-            href="/quiz"
+            href="/analiz"
             className="inline-flex items-center justify-center gap-2 px-8 py-4 border-2 border-brown-200 text-brown-300 rounded-full font-medium hover:bg-cream-200/50 transition-colors"
           >
             Saç diaqnostikası

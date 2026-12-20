@@ -6,8 +6,11 @@ import { Testimonials } from '@/components/Testimonials'
 import { CTASection } from '@/components/CTASection'
 import { Footer } from '@/components/Footer'
 import { listResults, listTestimonials } from '@/lib/home-content'
+import { pageMetadata } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata = pageMetadata({ path: '/' })
 
 export default async function HomePage() {
   const [results, testimonials] = await Promise.all([

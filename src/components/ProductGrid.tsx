@@ -23,9 +23,15 @@ interface Product {
   category: { name: string }
 }
 
-export function ProductGrid() {
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
+/**
+ * With `initialProducts` (server-rendered catalogue) the cards are in the initial HTML, so
+ * crawlers see every product link without running JavaScript. Without it, the grid fetches
+ * the list on mount as before.
+ */
+export function ProductGrid({ initialProducts }: { initialProducts?: Product[] } = {}) {
+  const [products, setProducts] = useState<Product[]>(initialProducts ?? [])
+  const [loading, setLoading] = useState(!initialProducts)
+  const serverRendered = initialProducts !== undefined
   const [category, setCategory] = useState<string>('all')
   const [addedId, setAddedId] = useState<string | null>(null)
   const [selected, setSelected] = useState<Record<string, string>>({})
@@ -35,6 +41,7 @@ export function ProductGrid() {
     p.variants?.find((v) => v.id === selected[p.id]) ?? p.variants?.[0] ?? null
 
   useEffect(() => {
+    if (serverRendered) return
     apiFetch('/products')
       .then((res) => res.json())
       .then((data) => {
@@ -42,7 +49,7 @@ export function ProductGrid() {
         setLoading(false)
       })
       .catch(() => setLoading(false))
-  }, [])
+  }, [serverRendered])
 
   const categories = ['all', ...Array.from(new Set(products.map((p) => p.category?.name).filter(Boolean)))]
   const filtered = category === 'all' ? products : products.filter((p) => p.category?.name === category)
