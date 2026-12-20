@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
+import { slugifyAz } from '@/lib/slug'
 import {
   Package,
   Plus,
@@ -118,21 +119,6 @@ const STATUS_STYLES: Record<ProductStatus, { pill: string; dot: string }> = {
   deactive: { pill: 'bg-brown-100/10 text-brown-100/70 ring-brown-100/15', dot: 'bg-brown-100/40' },
 }
 
-function slugifyAz(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/ə/g, 'e')
-    .replace(/ı/g, 'i')
-    .replace(/ö/g, 'o')
-    .replace(/ü/g, 'u')
-    .replace(/ş/g, 's')
-    .replace(/ç/g, 'c')
-    .replace(/ğ/g, 'g')
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-}
 
 function formatDate(value?: string | null) {
   if (!value) return '—'
@@ -423,8 +409,8 @@ function ProductFormModal({
         method: product ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name,
-          slug: slug || slugifyAz(name),
+          name: name.trim(),
+          slug: slugifyAz(slug) || slugifyAz(name),
           description,
           ingredients,
           howToUse,
@@ -477,6 +463,45 @@ function ProductFormModal({
         <div>
           <label className="block text-sm font-medium text-brown-100 mb-1.5">Ad</label>
           <input value={name} onChange={(e) => onNameChange(e.target.value)} className={fieldClassName} required />
+        </div>
+
+        <div>
+          <label htmlFor="product-slug" className="block text-sm font-medium text-brown-100 mb-1.5">
+            Səhifə linki (URL)
+          </label>
+          <div className="flex gap-2">
+            <div className={`${fieldClassName} flex items-center min-w-0 flex-1 focus-within:ring-2 focus-within:ring-brown-300/20 focus-within:border-brown-300/50`}>
+              <span className="shrink-0 text-brown-100/60 text-sm">/mehsullar/</span>
+              <input
+                id="product-slug"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value.toLowerCase())}
+                onBlur={() => setSlug((cur) => slugifyAz(cur))}
+                placeholder={slugifyAz(name) || 'mehsulun-adi'}
+                className="min-w-0 flex-1 bg-transparent outline-none text-sm"
+                spellCheck={false}
+                autoCapitalize="off"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setSlug(slugifyAz(name))}
+              disabled={!name.trim() || slug === slugifyAz(name)}
+              className="shrink-0 px-3 rounded-xl border border-sand-200 text-xs font-medium text-brown-100 hover:bg-sand-200/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              Addan yarat
+            </button>
+          </div>
+          {product && slug && slug !== product.slug ? (
+            <p className="mt-1.5 text-xs text-amber-700">
+              Link dəyişəcək. Köhnə link (/mehsullar/{product.slug}) avtomatik yeni ünvana yönləndiriləcək; Google
+              nəticələri yeni linkə bir neçə gün–həftə ərzində keçir.
+            </p>
+          ) : product && name.trim() && slug === product.slug && slug !== slugifyAz(name) ? (
+            <p className="mt-1.5 text-xs text-brown-100/70">
+              Link məhsulun adına uyğun deyil. Google üçün adla eyni olması daha yaxşıdır — “Addan yarat” düyməsini basın.
+            </p>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

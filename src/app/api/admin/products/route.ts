@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { query } from '@/lib/db'
 import { requireAdmin } from '@/lib/admin-guard'
+import { slugifyAz } from '@/lib/slug'
 import { sanitizeImageUrls } from '@/lib/parse-image-urls'
 import { loadVariants, parseVariantsInput, saveVariants } from '@/lib/products'
 
@@ -87,7 +88,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json()
-    const { name, slug, description, ingredients, howToUse, price, images, categoryId, status, variantImages } = body
+    const { description, ingredients, howToUse, price, images, categoryId, status, variantImages } = body
+    const name = typeof body.name === 'string' ? body.name.trim() : ''
 
     const parsed = parseVariantsInput(body.variants)
     if ('error' in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 })
@@ -103,7 +105,13 @@ export async function POST(req: NextRequest) {
     }
 
     const id = randomUUID()
-    const productSlug = slug || name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
+    // Same transliteration as the admin form (the old fallback dropped ə, ş, ç … entirely).
+    const productSlug = slugifyAz(typeof body.slug === 'string' && body.slug ? body.slug : name)
+    if (!productSlug) return NextResponse.json({ error: 'Link boş ola bilməz' }, { status: 400 })
+    const taken = await query('SELECT 1 FROM products WHERE slug = $1', [productSlug])
+    if (taken.rows.length > 0) {
+      return NextResponse.json({ error: 'Bu link artıq başqa məhsulda istifadə olunur' }, { status: 409 })
+    }
     const productStatus: ProductStatus =
       status === 'draft' || status === 'deactive' || status === 'active' ? status : 'active'
 
