@@ -49,8 +49,8 @@ export function Header() {
           <Image
             src="/wordmark.png"
             alt="VLAECCI"
-            width={747}
-            height={137}
+            width={136}
+            height={25}
             priority
             className="h-4 md:h-5 w-auto object-contain"
           />

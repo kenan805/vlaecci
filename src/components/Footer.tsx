@@ -47,7 +47,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-medium text-cream-50 mb-4">Keçidlər</h4>
+            <h2 className="font-medium text-cream-50 mb-4">Keçidlər</h2>
             <ul className="space-y-2">
               {footerLinks.map((link) => (
                 <li key={link.href}>
@@ -60,7 +60,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-medium text-cream-50 mb-3">Əlaqə</h4>
+            <h2 className="font-medium text-cream-50 mb-3">Əlaqə</h2>
             <ul className="space-y-1">
               <li>
                 {phone ? (

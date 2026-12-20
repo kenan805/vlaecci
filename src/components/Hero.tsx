@@ -23,8 +23,9 @@ export function Hero() {
         </motion.div>
 
         <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          // Slide only, no fade: an opacity-0 headline can't be painted (LCP) until JS runs.
+          initial={{ y: 12 }}
+          animate={{ y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
           className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-medium text-brown-300 leading-tight mb-6"
         >
@@ -34,8 +35,9 @@ export function Hero() {
         </motion.h1>
 
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          // Slide only, no fade: an opacity-0 headline can't be painted (LCP) until JS runs.
+          initial={{ y: 12 }}
+          animate={{ y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
           className="text-lg md:text-xl text-brown-100/80 max-w-2xl mx-auto mb-10"
         >
@@ -57,7 +59,7 @@ export function Hero() {
             <ArrowRight size={18} />
           </Link>
           <Link
-            href="/quiz"
+            href="/analiz"
             className="inline-flex items-center justify-center gap-2 px-8 py-4 border-2 border-brown-200 text-brown-300 rounded-full font-medium hover:bg-cream-200/50 transition-colors"
           >
             Saç diaqnostikası
