@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ProductImage } from './ProductImage'
 import Link from 'next/link'
 import {
-  ArrowLeft,
   ArrowDown,
   PenLine,
   ChevronDown,
@@ -38,6 +37,8 @@ interface ProductDetailProps {
   product: ProductDetailType
   /** Active hair types offered on the review form. */
   hairTypes: { id: string; label: string }[]
+  /** Variant preselected from the URL (?variant=<id>), e.g. when arriving from a Shopping result. */
+  initialVariantId?: string | null
 }
 
 function Section({ title, children, defaultOpen = true }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
@@ -57,9 +58,13 @@ function Section({ title, children, defaultOpen = true }: { title: string; child
   )
 }
 
-export function ProductDetail({ product, hairTypes }: ProductDetailProps) {
+export function ProductDetail({ product, hairTypes, initialVariantId }: ProductDetailProps) {
   const [activeImage, setActiveImage] = useState(0)
-  const [variantId, setVariantId] = useState<string | null>(product.variants?.[0]?.id ?? null)
+  const [variantId, setVariantId] = useState<string | null>(
+    (initialVariantId && product.variants?.some((v) => v.id === initialVariantId) ? initialVariantId : null) ??
+      product.variants?.[0]?.id ??
+      null
+  )
   const variant = product.variants?.find((v) => v.id === variantId) ?? null
   const shownImages = variantImages(product.images || [], variant, product.variantImages)
   const images = shownImages.length ? shownImages : ['']
@@ -125,14 +130,6 @@ export function ProductDetail({ product, hairTypes }: ProductDetailProps) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6">
-      <Link
-        href="/mehsullar"
-        className="inline-flex items-center gap-2 text-brown-100 hover:text-brown-300 mb-8 text-sm"
-      >
-        <ArrowLeft size={16} />
-        Məhsullara qayıt
-      </Link>
-
       <div className="grid md:grid-cols-2 gap-12 mb-16">
         <div>
           <div className="aspect-square rounded-2xl overflow-hidden bg-sand-200/30 relative mb-4">
@@ -142,7 +139,7 @@ export function ProductDetail({ product, hairTypes }: ProductDetailProps) {
                 alt={product.name}
                 fill
                 className="object-cover"
-                sizes="(max-width: 768px) 100vw, 50vw"
+                sizes="(max-width: 767px) 100vw, 560px"
                 priority
               />
             ) : (
@@ -158,6 +155,8 @@ export function ProductDetail({ product, hairTypes }: ProductDetailProps) {
                   key={i}
                   type="button"
                   onClick={() => setActiveImage(i)}
+                  aria-label={`Şəkil ${i + 1}`}
+                  aria-pressed={activeImage === i}
                   className={`relative w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 border-2 ${
                     activeImage === i ? 'border-brown-300' : 'border-transparent'
                   }`}
@@ -174,9 +173,9 @@ export function ProductDetail({ product, hairTypes }: ProductDetailProps) {
             >
               <span className="relative flex h-16 w-24 shrink-0 overflow-hidden rounded-xl ring-1 ring-brown-300/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={teaser.beforeImage} alt="" className="h-full w-1/2 object-cover" />
+                <img src={teaser.beforeImage} alt="" loading="lazy" decoding="async" className="h-full w-1/2 object-cover" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={teaser.afterImage} alt="" className="h-full w-1/2 object-cover" />
+                <img src={teaser.afterImage} alt="" loading="lazy" decoding="async" className="h-full w-1/2 object-cover" />
                 <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/90" />
               </span>
               <span className="min-w-0 flex-1">
@@ -449,7 +448,6 @@ export function ProductDetail({ product, hairTypes }: ProductDetailProps) {
                 <button
                   type="button"
                   onClick={() => setReviewFormOpen(true)}
-                  aria-controls="review-form"
                   className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-brown-300 px-6 text-sm font-medium text-cream-50 shadow-sm hover:bg-brown-400 transition-colors"
                 >
                   <PenLine size={17} />

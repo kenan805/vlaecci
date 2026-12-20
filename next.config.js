@@ -1,5 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Retired form URLs: a real 308 (instead of the old 200 + meta refresh, which chained
+  // /konsultasiya -> /quiz -> /analiz) so links and search signals land on the analysis page.
+  async redirects() {
+    return [
+      { source: '/konsultasiya', destination: '/analiz', permanent: true },
+      { source: '/quiz', destination: '/analiz', permanent: true },
+    ]
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'placehold.co', pathname: '/**' },

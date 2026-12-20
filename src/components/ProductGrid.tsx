@@ -23,9 +23,15 @@ interface Product {
   category: { name: string }
 }
 
-export function ProductGrid() {
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
+/**
+ * With `initialProducts` (server-rendered catalogue) the cards are in the initial HTML, so
+ * crawlers see every product link without running JavaScript. Without it, the grid fetches
+ * the list on mount as before.
+ */
+export function ProductGrid({ initialProducts }: { initialProducts?: Product[] } = {}) {
+  const [products, setProducts] = useState<Product[]>(initialProducts ?? [])
+  const [loading, setLoading] = useState(!initialProducts)
+  const serverRendered = initialProducts !== undefined
   const [category, setCategory] = useState<string>('all')
   const [addedId, setAddedId] = useState<string | null>(null)
   const [selected, setSelected] = useState<Record<string, string>>({})
@@ -35,6 +41,7 @@ export function ProductGrid() {
     p.variants?.find((v) => v.id === selected[p.id]) ?? p.variants?.[0] ?? null
 
   useEffect(() => {
+    if (serverRendered) return
     apiFetch('/products')
       .then((res) => res.json())
       .then((data) => {
@@ -42,7 +49,7 @@ export function ProductGrid() {
         setLoading(false)
       })
       .catch(() => setLoading(false))
-  }, [])
+  }, [serverRendered])
 
   const categories = ['all', ...Array.from(new Set(products.map((p) => p.category?.name).filter(Boolean)))]
   const filtered = category === 'all' ? products : products.filter((p) => p.category?.name === category)
@@ -107,7 +114,7 @@ export function ProductGrid() {
                   alt={product.name}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  sizes="(max-width: 640px) 50vw, 25vw"
+                  sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 280px"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-sand-400 text-xs">
@@ -119,9 +126,9 @@ export function ProductGrid() {
               </div>
             </div>
             <div className="p-3">
-              <h3 className="text-sm font-medium text-brown-300 group-hover:text-accent-rose transition-colors line-clamp-2 leading-snug">
+              <h2 className="text-sm font-medium text-brown-300 group-hover:text-accent-rose transition-colors line-clamp-2 leading-snug">
                 {product.name}
-              </h3>
+              </h2>
               <ProductRating rating={product.rating} size={13} className="mt-1" />
               {product.variants?.length > 0 && (
                 <div className="mt-2">
