@@ -23,6 +23,8 @@ import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { ProductRating, RatingStars } from './reviews/RatingStars'
 import { ReviewImages } from './reviews/ImageLightbox'
 import { ReviewForm } from './reviews/ReviewForm'
+import { ProductQuestions } from './ProductQuestions'
+import type { ProductQuestion } from '@/lib/product-questions'
 import { INITIAL_VISIBLE_REVIEWS, sortReviewsForDisplay } from '@/lib/review-order'
 
 /** dd.mm.yyyy in UTC — identical on server and client, so hydration matches. */
@@ -35,6 +37,8 @@ function formatReviewDate(value: string) {
 
 interface ProductDetailProps {
   product: ProductDetailType
+  /** Published questions with answers. */
+  questions: ProductQuestion[]
   /** Active hair types offered on the review form. */
   hairTypes: { id: string; label: string }[]
   /** Variant preselected from the URL (?variant=<id>), e.g. when arriving from a Shopping result. */
@@ -58,7 +62,7 @@ function Section({ title, children, defaultOpen = true }: { title: string; child
   )
 }
 
-export function ProductDetail({ product, hairTypes, initialVariantId }: ProductDetailProps) {
+export function ProductDetail({ product, questions, hairTypes, initialVariantId }: ProductDetailProps) {
   const [activeImage, setActiveImage] = useState(0)
   const [variantId, setVariantId] = useState<string | null>(
     (initialVariantId && product.variants?.some((v) => v.id === initialVariantId) ? initialVariantId : null) ??
@@ -302,6 +306,8 @@ export function ProductDetail({ product, hairTypes, initialVariantId }: ProductD
             {product.howToUse}
           </Section>
         )}
+
+        <ProductQuestions productSlug={product.slug} questions={questions} />
 
         <section id="reyler" className="mt-6 border-t border-sand-200/60 pt-10 pb-4 scroll-mt-28">
           <div ref={reviewsTopRef} className="scroll-mt-28">

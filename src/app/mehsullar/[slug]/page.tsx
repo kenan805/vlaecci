@@ -7,6 +7,7 @@ import { JsonLd } from '@/components/JsonLd'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { findRenamedProductSlug, getProductBySlug, type ProductDetail as ProductDetailData } from '@/lib/products'
 import { listHairTypes } from '@/lib/hair-types'
+import { listProductQuestions } from '@/lib/product-questions'
 import { pageMetadata, toMetaDescription } from '@/lib/site'
 import { breadcrumbJsonLd, productJsonLd } from '@/lib/structured-data'
 
@@ -54,6 +55,10 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
   const { slug } = await params
   const { variant } = await searchParams
   const [product, hairTypes] = await Promise.all([loadProduct(slug), listHairTypes(true)])
+  const questions = await listProductQuestions(product.id).catch((err) => {
+    console.error('Product questions error:', err)
+    return []
+  })
 
   const crumbs = [
     { name: 'Ana səhifə', href: '/' },
@@ -72,6 +77,7 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
         </div>
         <ProductDetail
           product={product}
+          questions={questions}
           hairTypes={hairTypes.map(({ id, label }) => ({ id, label }))}
           initialVariantId={typeof variant === 'string' ? variant : null}
         />
