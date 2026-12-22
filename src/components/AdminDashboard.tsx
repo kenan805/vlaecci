@@ -23,6 +23,7 @@ import {
   Inbox,
   Star,
   Newspaper,
+  MessageCircleQuestion,
 } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { CategoryManager } from './admin/CategoryManager'
@@ -39,6 +40,7 @@ import { MessagesAdmin } from './admin/MessagesAdmin'
 import { TestimonialsAdmin } from './admin/TestimonialsAdmin'
 import { BlogAdmin } from './admin/BlogAdmin'
 import { ReviewsAdmin } from './admin/ReviewsAdmin'
+import { QuestionsAdmin } from './admin/QuestionsAdmin'
 import { ThemeToggle } from './admin/ThemeToggle'
 import { ToastProvider } from './admin/Toast'
 
@@ -47,6 +49,7 @@ type Tab =
   | 'products'
   | 'orders'
   | 'reviews'
+  | 'questions'
   | 'categories'
   | 'analysis'
   | 'leads'
@@ -90,6 +93,7 @@ function AdminDashboardInner() {
   const userMenuRef = useRef<HTMLDivElement>(null)
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [pendingReviews, setPendingReviews] = useState(0)
+  const [unansweredQuestions, setUnansweredQuestions] = useState(0)
 
   useEffect(() => {
     const saved = (typeof window !== 'undefined' && localStorage.getItem('vlaecci-admin-theme')) as
@@ -125,12 +129,13 @@ function AdminDashboardInner() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [pRes, dRes, catRes, meRes, revRes] = await Promise.all([
+      const [pRes, dRes, catRes, meRes, revRes, qRes] = await Promise.all([
         apiFetch('/admin/products'),
         apiFetch('/admin/discounts'),
         apiFetch('/admin/categories'),
         apiFetch('/admin/profile'),
         apiFetch('/admin/reviews?status=pending'),
+        apiFetch('/admin/questions'),
       ])
       if (pRes.status === 401 || meRes.status === 401) {
         router.push('/admin/login')
@@ -148,6 +153,10 @@ function AdminDashboardInner() {
       if (revRes.ok) {
         const revData = await revRes.json()
         setPendingReviews(revData.counts?.pending ?? 0)
+      }
+      if (qRes.ok) {
+        const qData: { questions: { answer: string }[] } = await qRes.json()
+        setUnansweredQuestions(qData.questions.filter((q) => !q.answer).length)
       }
       if (meRes.ok) {
         const me = await meRes.json()
@@ -192,7 +201,14 @@ function AdminDashboardInner() {
     { id: 'stats' as Tab, label: 'İdarə paneli', icon: LayoutDashboard },
     { id: 'products' as Tab, label: 'Məhsullar', icon: Package },
     { id: 'orders' as Tab, label: 'Sifarişlər', icon: ShoppingBag },
-    { id: 'reviews' as Tab, label: 'Məhsul rəyləri', icon: Star, badge: pendingReviews },
+    { id: 'reviews' as Tab, label: 'Məhsul rəyləri', icon: Star, badge: pendingReviews, badgeTitle: 'Təsdiq gözləyən rəylər' },
+    {
+      id: 'questions' as Tab,
+      label: 'Sual-cavab',
+      icon: MessageCircleQuestion,
+      badge: unansweredQuestions,
+      badgeTitle: 'Cavab gözləyən suallar',
+    },
     { id: 'categories' as Tab, label: 'Kateqoriyalar', icon: FolderOpen },
     { id: 'analysis' as Tab, label: 'Saç Analizi', icon: Sparkles },
     { id: 'leads' as Tab, label: 'Analiz nəticələri', icon: ClipboardList },
@@ -267,7 +283,7 @@ function AdminDashboardInner() {
                     className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold inline-flex items-center justify-center tabular-nums ${
                       active ? 'bg-cream-50 text-brown-300' : 'bg-accent-rose text-cream-50'
                     }`}
-                    title="Təsdiq gözləyən rəylər"
+                    title={t.badgeTitle}
                   >
                     {t.badge}
                   </span>
@@ -363,6 +379,12 @@ function AdminDashboardInner() {
           {tab === 'products' && <ProductsAdmin products={products} categories={categories} onRefresh={fetchData} />}
           {tab === 'orders' && <OrdersAdmin />}
           {tab === 'reviews' && <ReviewsAdmin onPendingChange={setPendingReviews} />}
+          {tab === 'questions' && (
+            <QuestionsAdmin
+              products={products.map((p) => ({ id: p.id, name: p.name }))}
+              onUnansweredChange={setUnansweredQuestions}
+            />
+          )}
           {tab === 'categories' && <CategoryManager onUpdate={fetchData} />}
           {tab === 'analysis' && <AnalysisAdmin products={products.map((p) => ({ id: p.id, name: p.name }))} />}
           {tab === 'leads' && <AnalysisLeadsAdmin />}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { query } from '@/lib/db'
+import { getClientIp } from '@/lib/client-ip'
 import { toRating, type ProductReview } from '@/lib/products'
 import { HAIR_TYPE_LABEL_MAX } from '@/lib/hair-types'
 import {
@@ -13,14 +14,6 @@ import {
 } from '@/lib/reviews'
 
 export const dynamic = 'force-dynamic'
-
-function getClientIp(req: NextRequest): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    '0.0.0.0'
-  )
-}
 
 /**
  * Public: submit a review (multipart form). Star-only reviews (optionally with a hair type from
