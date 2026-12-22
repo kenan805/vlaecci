@@ -146,7 +146,7 @@ export function productJsonLd(product: ProductDetail): JsonLdObject {
 }
 
 /** Home page: the business (an online store) and the website itself. */
-export function siteJsonLd({ phone, instagramHandle }: { phone: string; instagramHandle: string }): JsonLdObject {
+export function siteJsonLd({ phone, profiles }: { phone: string; profiles: string[] }): JsonLdObject {
   const telephone = isValidAzPhone(phone) ? toE164AzPhone(phone) : ''
   return {
     '@context': 'https://schema.org',
@@ -159,7 +159,7 @@ export function siteJsonLd({ phone, instagramHandle }: { phone: string; instagra
         logo: { '@type': 'ImageObject', url: absoluteUrl('/logo-mark.png'), width: 512, height: 512 },
         image: absoluteUrl('/logo-full.png'),
         description: DEFAULT_DESCRIPTION,
-        ...(instagramHandle ? { sameAs: [`https://www.instagram.com/${instagramHandle}`] } : {}),
+        ...(profiles.length > 0 ? { sameAs: profiles } : {}),
         ...(telephone
           ? {
               telephone,

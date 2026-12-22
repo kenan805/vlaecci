@@ -3,37 +3,57 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from './api'
 import { DEFAULT_CONTACT_PHONE } from './contact-phone'
+import { DEFAULT_SOCIAL_LINKS, type SocialLinks } from './social-links'
 
-// One request per page load, shared by every component that needs the number.
-let cached: string | null = null
-let pending: Promise<string> | null = null
+interface ContactSettings {
+  phone: string
+  social: SocialLinks
+}
 
-function loadContactPhone(): Promise<string> {
+// One request per page load, shared by every component that needs the number or the links.
+let cached: ContactSettings | null = null
+let pending: Promise<ContactSettings> | null = null
+
+function loadContactSettings(): Promise<ContactSettings> {
   if (!pending) {
     pending = apiFetch('/settings/contact', { credentials: 'omit' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => (typeof d?.phone === 'string' && d.phone ? d.phone : DEFAULT_CONTACT_PHONE))
-      .catch(() => DEFAULT_CONTACT_PHONE)
-      .then((phone) => (cached = phone))
+      .catch(() => null)
+      .then(
+        (d) =>
+          (cached = {
+            phone: typeof d?.phone === 'string' && d.phone ? d.phone : DEFAULT_CONTACT_PHONE,
+            social: d?.social ?? DEFAULT_SOCIAL_LINKS,
+          })
+      )
   }
   return pending
 }
 
-/** The shop's contact number from "Sayt ayarları"; null until it has loaded. */
-export function useContactPhone(): string | null {
-  const [phone, setPhone] = useState<string | null>(cached)
+function useContactSettings(): ContactSettings | null {
+  const [settings, setSettings] = useState<ContactSettings | null>(cached)
   useEffect(() => {
     if (cached) return
     let active = true
-    loadContactPhone().then((p) => active && setPhone(p))
+    loadContactSettings().then((s) => active && setSettings(s))
     return () => {
       active = false
     }
   }, [])
-  return phone
+  return settings
+}
+
+/** The shop's contact number from "Sayt ayarları"; null until it has loaded. */
+export function useContactPhone(): string | null {
+  return useContactSettings()?.phone ?? null
+}
+
+/** The shop's social media links from "Sayt ayarları"; null until they have loaded. */
+export function useSocialLinks(): SocialLinks | null {
+  return useContactSettings()?.social ?? null
 }
 
 /** For one-off use outside React render (e.g. when sending an order). */
-export function getContactPhoneNow(): Promise<string> {
-  return cached ? Promise.resolve(cached) : loadContactPhone()
+export async function getContactPhoneNow(): Promise<string> {
+  return (cached ?? (await loadContactSettings())).phone
 }
