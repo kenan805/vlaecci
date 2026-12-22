@@ -1,7 +1,9 @@
 import { query } from './db'
 import { DEFAULT_CONTACT_PHONE } from './contact-phone'
+import { DEFAULT_SOCIAL_LINKS, parseSocialLinks, type SocialLinks } from './social-links'
 
 export const SETTING_CONTACT_PHONE = 'contact_phone'
+const SETTING_SOCIAL_LINKS = 'social_links'
 
 async function getSetting(key: string): Promise<string | null> {
   const result = await query<{ value: string }>('SELECT value FROM site_settings WHERE key = $1', [key])
@@ -24,6 +26,22 @@ export async function getContactPhone(): Promise<string> {
 /** Expects the canonical "+994…" form (see toE164AzPhone). */
 export async function setContactPhone(phone: string): Promise<void> {
   await setSetting(SETTING_CONTACT_PHONE, phone)
+}
+
+/** Social media profiles shown in the footer and given to Google as the shop's own pages. */
+export async function getSocialLinks(): Promise<SocialLinks> {
+  const raw = await getSetting(SETTING_SOCIAL_LINKS)
+  if (raw === null) return DEFAULT_SOCIAL_LINKS
+  try {
+    const parsed = parseSocialLinks(JSON.parse(raw))
+    return 'links' in parsed ? parsed.links : DEFAULT_SOCIAL_LINKS
+  } catch {
+    return DEFAULT_SOCIAL_LINKS
+  }
+}
+
+export async function setSocialLinks(links: SocialLinks): Promise<void> {
+  await setSetting(SETTING_SOCIAL_LINKS, JSON.stringify(links))
 }
 
 /* ------------------------------------------------------------------ */

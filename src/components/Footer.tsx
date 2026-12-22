@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { Instagram, MessageCircle, Phone } from 'lucide-react'
+import { MessageCircle, Phone } from 'lucide-react'
 import { displayPhone, telHref, whatsappHref } from '@/lib/contact-phone'
-import { useContactPhone } from '@/lib/use-contact-phone'
-
-const instagramHandle = process.env.NEXT_PUBLIC_INSTAGRAM_USERNAME || 'vlaecci'
+import { useContactPhone, useSocialLinks } from '@/lib/use-contact-phone'
+import { SOCIAL_NETWORKS } from '@/lib/social-links'
+import { SocialIcon } from './SocialIcon'
 
 const footerLinks = [
   { href: '/mehsullar', label: 'Məhsullar' },
@@ -20,6 +20,8 @@ const contactLinkClass =
 
 export function Footer() {
   const phone = useContactPhone()
+  const social = useSocialLinks()
+  const networks = SOCIAL_NETWORKS.filter((n) => !social || social[n.id])
   return (
     <footer className="bg-brown-400 text-cream-200 py-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -45,6 +47,29 @@ export function Footer() {
             <p className="text-cream-200/80 text-sm max-w-md">
               Saç tökülməsinə və zəif saç uzanmasına qarşı təbii saç baxımı
             </p>
+            {networks.length > 0 && (
+              <ul className="mt-6 flex gap-3">
+                {networks.map(({ id, label }) => (
+                  <li key={id}>
+                    {social ? (
+                      <a
+                        href={social[id]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={label}
+                        aria-label={`VLAECCI ${label} səhifəsi`}
+                        className="flex h-11 w-11 items-center justify-center rounded-full border border-cream-200/25 text-cream-200/80 transition-colors hover:border-cream-50 hover:bg-cream-50 hover:text-brown-400"
+                      >
+                        <SocialIcon network={id} />
+                      </a>
+                    ) : (
+                      // Reserve the row while the links load so the footer doesn't jump.
+                      <span className="block h-11 w-11 rounded-full bg-cream-200/10" aria-hidden />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div>
@@ -87,17 +112,6 @@ export function Footer() {
                     <span className="h-4 w-32 rounded bg-cream-200/10" />
                   </span>
                 )}
-              </li>
-              <li>
-                <a
-                  href={`https://instagram.com/${instagramHandle}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={contactLinkClass}
-                >
-                  <Instagram size={18} className="shrink-0" />
-                  @{instagramHandle}
-                </a>
               </li>
             </ul>
           </div>

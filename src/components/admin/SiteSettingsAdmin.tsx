@@ -6,13 +6,16 @@ import { apiFetch } from '@/lib/api'
 import { formatAzPhone, isValidAzPhone, PHONE_PLACEHOLDER } from '@/lib/phone'
 import { displayPhone, telHref, whatsappHref } from '@/lib/contact-phone'
 import { PageHeader, Card, PrimaryButton, fieldClassName, labelClassName } from './ui'
+import { SocialLinksForm } from './SocialLinksForm'
 import { useToast } from './Toast'
+import type { SocialLinks } from '@/lib/social-links'
 
-/** Site-wide settings. For now: the contact number (footer + WhatsApp orders). */
+/** Site-wide settings: the contact number (footer + WhatsApp orders) and social media links. */
 export function SiteSettingsAdmin() {
   const { toast } = useToast()
   const [saved, setSaved] = useState<string | null>(null)
   const [phone, setPhone] = useState('')
+  const [social, setSocial] = useState<SocialLinks | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [touched, setTouched] = useState(false)
@@ -25,6 +28,7 @@ export function SiteSettingsAdmin() {
         if (!active || typeof d.contactPhone !== 'string') return
         setSaved(d.contactPhone)
         setPhone(formatAzPhone(d.contactPhone))
+        setSocial(d.socialLinks)
       })
       .catch(() => active && toast('Ayarlar yüklənmədi', 'error'))
       .finally(() => active && setLoading(false))
@@ -131,6 +135,8 @@ export function SiteSettingsAdmin() {
           </div>
         </form>
       </Card>
+
+      {social && <SocialLinksForm initial={social} />}
     </div>
   )
 }
