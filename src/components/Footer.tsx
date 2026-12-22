@@ -11,6 +11,7 @@ const instagramHandle = process.env.NEXT_PUBLIC_INSTAGRAM_USERNAME || 'vlaecci'
 const footerLinks = [
   { href: '/mehsullar', label: 'Məhsullar' },
   { href: '/analiz', label: 'Saç Analizi' },
+  { href: '/bloq', label: 'Bloq' },
   { href: '/elaqe', label: 'Əlaqə' },
 ]
 

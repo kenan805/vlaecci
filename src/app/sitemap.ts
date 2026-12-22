@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { listPublishedPosts } from '@/lib/blog'
 import { listIndexableProducts } from '@/lib/products'
 import { SITE_URL } from '@/lib/site'
 
@@ -16,7 +17,7 @@ const STATIC_PAGES: { path: string; priority: number; changeFrequency: 'daily' |
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // A database error propagates (500) so Google retries later instead of reading a sitemap
   // that is missing every product.
-  const products = await listIndexableProducts()
+  const [products, posts] = await Promise.all([listIndexableProducts(), listPublishedPosts()])
   const newestProduct = products.reduce<Date | undefined>(
     (max, p) => (p.updatedAt && (!max || p.updatedAt > max) ? p.updatedAt : max),
     undefined
@@ -34,6 +35,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(p.updatedAt ? { lastModified: p.updatedAt } : {}),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
+    })),
+    // The blog index joins only once there is something to read (it is noindex while empty).
+    ...(posts.length > 0
+      ? [{ url: `${SITE_URL}/bloq`, changeFrequency: 'weekly' as const, priority: 0.6 }]
+      : []),
+    ...posts.map((p) => ({
+      url: `${SITE_URL}/bloq/${encodeURIComponent(p.slug)}`,
+      ...(p.updatedAt ? { lastModified: p.updatedAt } : {}),
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
     })),
   ]
 }

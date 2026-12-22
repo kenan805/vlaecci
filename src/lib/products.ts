@@ -199,7 +199,7 @@ export async function listIndexableProducts(): Promise<{ slug: string; updatedAt
  * or null. Only active products in active categories count, as on the product page itself.
  */
 export async function findRenamedProductSlug(oldSlug: string): Promise<string | null> {
-  const productId = (await getSlugRedirects())[oldSlug]
+  const productId = (await getSlugRedirects('product'))[oldSlug]
   if (!productId) return null
   const result = await query<{ slug: string }>(
     `SELECT p.slug

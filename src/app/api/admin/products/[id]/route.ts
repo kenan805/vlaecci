@@ -69,7 +69,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (updateVariants) await saveVariants(id, variants)
     // Keep the old URL working (308 to the new one) — see getSlugRedirects.
     // A failure here must not report the (already saved) update as failed.
-    await recordSlugChange(current.rows[0].slug, slug, id).catch((err) =>
+    await recordSlugChange('product', current.rows[0].slug, slug, id).catch((err) =>
       console.error('Slug redirect record error:', err)
     )
 
