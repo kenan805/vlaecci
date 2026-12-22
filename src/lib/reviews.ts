@@ -101,10 +101,13 @@ export interface ValidatedImage {
   kind: ImageKind
 }
 
-/** Checks count, size and real type of the uploaded files. */
-export async function validateReviewImages(files: File[]): Promise<{ images: ValidatedImage[] } | { error: string }> {
-  if (files.length > REVIEW_LIMITS.maxImages) {
-    return { error: `Ən çox ${REVIEW_LIMITS.maxImages} şəkil yükləyə bilərsiniz` }
+/** Checks count, size and real type of the uploaded files (review and order photos). */
+export async function validateReviewImages(
+  files: File[],
+  maxImages: number = REVIEW_LIMITS.maxImages
+): Promise<{ images: ValidatedImage[] } | { error: string }> {
+  if (files.length > maxImages) {
+    return { error: `Ən çox ${maxImages} şəkil yükləyə bilərsiniz` }
   }
   const images: ValidatedImage[] = []
   for (const file of files) {
@@ -120,7 +123,7 @@ export async function validateReviewImages(files: File[]): Promise<{ images: Val
   return { images }
 }
 
-function blobStorageEnabled() {
+export function blobStorageEnabled() {
   return Boolean(process.env.VERCEL || process.env.VERCEL_ENV || process.env.BLOB_READ_WRITE_TOKEN)
 }
 

@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, Eye, Trash2, ShoppingBag, Package, Phone, MapPin } from 'lucide-react'
+import { Check, ChevronDown, Eye, ImageIcon, Trash2, ShoppingBag, Package, Phone, MapPin } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
+import { ReviewImages } from '@/components/reviews/ImageLightbox'
 import { ConfirmModal } from './ConfirmModal'
 import { useToast } from './Toast'
 import {
@@ -37,6 +38,7 @@ interface Order {
   total: number
   status: string
   createdAt: string
+  images: string[]
   items: OrderItem[]
 }
 
@@ -375,6 +377,18 @@ export function OrdersAdmin() {
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-brown-100">
                       {o.items.length} məhsul
+                      {o.images.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setViewingId(o.id)}
+                          title="Müştəri şəkil əlavə edib"
+                          aria-label={`Müştəri ${o.images.length} şəkil əlavə edib. Sifarişə bax`}
+                          className="ml-2 inline-flex min-h-[28px] items-center gap-1 rounded-full bg-accent-rose/15 px-2 text-xs font-medium text-brown-200 tabular-nums transition-colors hover:bg-accent-rose/25"
+                        >
+                          <ImageIcon size={13} />
+                          {o.images.length}
+                        </button>
+                      )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-brown-300 tabular-nums">
                       {manat(o.total)}
@@ -430,6 +444,13 @@ export function OrdersAdmin() {
                 <p className="text-sm text-brown-200 leading-relaxed whitespace-pre-wrap rounded-xl border border-sand-200/70 bg-white p-3">
                   {viewing.note}
                 </p>
+              </div>
+            )}
+
+            {viewing.images.length > 0 && (
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-brown-100/60 mb-1.5">Müştərinin şəkilləri</p>
+                <ReviewImages images={viewing.images} size={88} />
               </div>
             )}
 
