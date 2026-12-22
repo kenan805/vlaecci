@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Eye, Trash2, ShoppingBag, Package, Phone, MapPin } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, ChevronDown, Eye, Trash2, ShoppingBag, Package, Phone, MapPin } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { ConfirmModal } from './ConfirmModal'
 import { useToast } from './Toast'
@@ -73,15 +73,125 @@ function manat(value: number): string {
   return `${value.toFixed(2)} ₼`
 }
 
-function StatusBadge({ status }: { status: string }) {
+const MENU_WIDTH = 184
+const MENU_HEIGHT = 232
+
+/** Status pill that opens a menu to change the status (same look as in ProductsAdmin). */
+function StatusMenu({ status, onChange }: { status: string; onChange: (status: OrderStatus) => void }) {
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const meta = statusMeta(status)
+  const open = pos !== null
+
+  useEffect(() => {
+    if (!open) return
+    const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]') ?? [])
+    const current = items().find((el) => el.getAttribute('aria-checked') === 'true') ?? items()[0]
+    current?.focus({ preventScroll: true })
+
+    const close = () => setPos(null)
+    // Capture phase, so Escape closes only the menu and not the modal around it.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        close()
+        triggerRef.current?.focus()
+      } else if (e.key === 'Tab') {
+        close()
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        const list = items()
+        const index = list.indexOf(document.activeElement as HTMLButtonElement)
+        list[(index + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus()
+      }
+    }
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+      document.removeEventListener('keydown', onKey, true)
+    }
+  }, [open])
+
+  const toggle = () => {
+    if (open || !triggerRef.current) return setPos(null)
+    const r = triggerRef.current.getBoundingClientRect()
+    // Opens upwards when there is no room below, and never past the right edge.
+    const top = r.bottom + 6 + MENU_HEIGHT > window.innerHeight ? Math.max(8, r.top - 6 - MENU_HEIGHT) : r.bottom + 6
+    setPos({ top, left: Math.max(8, Math.min(r.left, window.innerWidth - MENU_WIDTH - 8)) })
+  }
+
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full ring-1 whitespace-nowrap ${meta.pill}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-      {meta.label}
-    </span>
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={toggle}
+        title="Statusu dəyiş"
+        aria-label={`Status: ${meta.label}. Dəyiş`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="group -my-2 inline-flex min-h-[40px] shrink-0 items-center rounded-full focus:outline-none"
+      >
+        <span
+          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full py-1.5 pl-2.5 pr-2 text-xs font-medium ring-1 transition-shadow group-hover:shadow-sm group-focus-visible:ring-2 ${meta.pill}`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+          {meta.label}
+          <ChevronDown
+            size={14}
+            className={`opacity-60 transition group-hover:opacity-100 ${open ? 'rotate-180' : ''}`}
+          />
+        </span>
+      </button>
+
+      {/* Fixed, so the table doesn't clip it; above the details modal (z-100) */}
+      {pos && (
+        <>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Bağla"
+            className="fixed inset-0 z-[110] cursor-default"
+            onClick={() => setPos(null)}
+          />
+          <div
+            ref={menuRef}
+            role="menu"
+            aria-label="Status seç"
+            className="fixed z-[115] rounded-xl border border-sand-200/70 bg-cream-50 p-1.5 shadow-xl"
+            style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
+          >
+            {STATUS_OPTIONS.map((o) => {
+              const current = o.value === status
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={current}
+                  onClick={() => {
+                    setPos(null)
+                    triggerRef.current?.focus()
+                    onChange(o.value)
+                  }}
+                  className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors focus:outline-none focus-visible:bg-sand-200/60 ${
+                    current ? 'bg-sand-200/50 font-medium text-brown-300' : 'text-brown-200 hover:bg-sand-200/40'
+                  }`}
+                >
+                  <span className={`h-2 w-2 rounded-full ${STATUS_STYLES[o.value].dot}`} />
+                  <span className="flex-1 text-left">{o.label}</span>
+                  {current && <Check size={14} className="text-accent-sage" />}
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+    </>
   )
 }
 
@@ -270,21 +380,7 @@ export function OrdersAdmin() {
                       {manat(o.total)}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <StatusBadge status={o.status} />
-                        <select
-                          value={o.status}
-                          onChange={(e) => changeStatus(o, e.target.value as OrderStatus)}
-                          className="appearance-none rounded-lg border border-sand-200/70 bg-white px-2 py-1 text-xs text-brown-300 cursor-pointer hover:border-brown-300/40 focus:outline-none focus:ring-2 focus:ring-brown-300/20"
-                          aria-label="Statusu dəyiş"
-                        >
-                          {STATUS_OPTIONS.map((s) => (
-                            <option key={s.value} value={s.value}>
-                              {s.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <StatusMenu status={o.status} onChange={(next) => changeStatus(o, next)} />
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-brown-100">{formatDate(o.createdAt)}</td>
                     <td className="px-4 py-3">
@@ -325,7 +421,7 @@ export function OrdersAdmin() {
                   </p>
                 )}
               </div>
-              <StatusBadge status={viewing.status} />
+              <StatusMenu status={viewing.status} onChange={(next) => changeStatus(viewing, next)} />
             </div>
 
             {viewing.note && (
