@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
 import { requireAdmin } from '@/lib/admin-guard'
+import { deleteOrderImages } from '@/lib/order-images'
 
 const STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
 
@@ -28,7 +29,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
   try {
     const { id } = await params
-    await query('DELETE FROM orders WHERE id = $1', [id])
+    const deleted = await query<{ images: unknown }>('DELETE FROM orders WHERE id = $1 RETURNING images', [id])
+    await deleteOrderImages(deleted.rows[0]?.images)
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('Admin order DELETE error:', err)

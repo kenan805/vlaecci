@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
 import { requireAdmin } from '@/lib/admin-guard'
+import { orderImageUrls } from '@/lib/order-images'
 
 interface OrderItemRow {
   name: string
@@ -26,10 +27,11 @@ export async function GET(req: NextRequest) {
       total: string
       status: string
       created_at: string
+      images: unknown
       items: OrderItemRow[]
     }>(
       `SELECT o.id, o.customer_name, o.phone, o.address, o.note,
-              o.subtotal, o.discount_code, o.discount_amount, o.total, o.status, o.created_at,
+              o.subtotal, o.discount_code, o.discount_amount, o.total, o.status, o.created_at, o.images,
               COALESCE(
                 json_agg(
                   json_build_object('name', oi.product_name, 'variant', oi.variant_label, 'price', oi.price, 'qty', oi.qty)
@@ -54,6 +56,7 @@ export async function GET(req: NextRequest) {
       total: Number(o.total),
       status: o.status,
       createdAt: o.created_at,
+      images: orderImageUrls(o.images),
       items: (o.items || []).map((i) => ({
         name: i.name,
         variantLabel: i.variant || null,

@@ -1,18 +1,6 @@
-import { get } from '@vercel/blob'
+import { readBlob } from '@/lib/blob-upload'
 
 export const dynamic = 'force-dynamic'
-
-async function fetchBlob(pathname: string) {
-  for (const access of ['private', 'public'] as const) {
-    try {
-      const result = await get(pathname, { access })
-      if (result?.stream) return result
-    } catch {
-      // try next access mode
-    }
-  }
-  return null
-}
 
 export async function GET(
   _req: Request,
@@ -26,7 +14,7 @@ export async function GET(
   }
 
   try {
-    const result = await fetchBlob(pathname)
+    const result = await readBlob(pathname)
     if (!result?.stream) {
       return new Response('Not found', { status: 404 })
     }

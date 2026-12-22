@@ -264,6 +264,9 @@ async function initSchema() {
     ALTER TABLE products ADD COLUMN IF NOT EXISTS variant_images BOOLEAN DEFAULT false;
     ALTER TABLE order_items ADD COLUMN IF NOT EXISTS variant_id TEXT;
     ALTER TABLE order_items ADD COLUMN IF NOT EXISTS variant_label TEXT;
+
+    -- File names of the photos the customer attached to the order note (see lib/order-images)
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]';
   `)
 
   await db.query(`

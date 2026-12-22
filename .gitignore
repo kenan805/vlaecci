@@ -48,3 +48,6 @@ new.pub
 # Local uploads (keep folder)
 public/uploads/*
 !public/uploads/.gitkeep
+
+# Order photos stored locally when Vercel Blob is not configured
+/.uploads/

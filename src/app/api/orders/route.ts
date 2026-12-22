@@ -4,6 +4,8 @@ import { query } from '@/lib/db'
 import { formatAzPhone, isValidAzPhone } from '@/lib/phone'
 import { loadVariants } from '@/lib/products'
 import { variantDisplayName } from '@/lib/variants'
+import { validateReviewImages } from '@/lib/reviews'
+import { deleteOrderImages, MAX_ORDER_IMAGES, storeOrderImages } from '@/lib/order-images'
 
 interface IncomingItem {
   productId: string
@@ -15,9 +17,21 @@ function round(n: number) {
   return Math.round(n * 100) / 100
 }
 
+/** The order as JSON, or — when photos are attached — a form with an "order" JSON field and "images". */
+async function readRequest(req: NextRequest) {
+  if (!req.headers.get('content-type')?.includes('multipart/form-data')) {
+    return { body: await req.json(), files: [] as File[] }
+  }
+  const form = await req.formData()
+  return {
+    body: JSON.parse(String(form.get('order'))),
+    files: form.getAll('images').filter((f): f is File => typeof f !== 'string'),
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json()
+    const { body, files } = await readRequest(req)
     const name = typeof body?.customer?.name === 'string' ? body.customer.name.trim() : ''
     const rawPhone = typeof body?.customer?.phone === 'string' ? body.customer.phone.trim() : ''
     const phone = rawPhone ? formatAzPhone(rawPhone) : ''
@@ -140,12 +154,37 @@ export async function POST(req: NextRequest) {
 
     const total = round(subtotal - discountAmount)
 
+    const photos = await validateReviewImages(files, MAX_ORDER_IMAGES)
+    if ('error' in photos) return NextResponse.json({ error: photos.error }, { status: 400 })
+    // A storage problem must not cost the order: it goes through without the photos and the
+    // customer is told to send them on WhatsApp.
+    const images = await storeOrderImages(photos.images).catch((err) => {
+      console.error('Order images error:', err)
+      return [] as string[]
+    })
+
     const orderId = randomUUID()
-    await query(
-      `INSERT INTO orders (id, customer_name, phone, address, note, subtotal, discount_code, discount_amount, total, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending')`,
-      [orderId, name, phone, address || null, note || null, subtotal, appliedCode, discountAmount, total]
-    )
+    try {
+      await query(
+        `INSERT INTO orders (id, customer_name, phone, address, note, subtotal, discount_code, discount_amount, total, images, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending')`,
+        [
+          orderId,
+          name,
+          phone,
+          address || null,
+          note || null,
+          subtotal,
+          appliedCode,
+          discountAmount,
+          total,
+          JSON.stringify(images),
+        ]
+      )
+    } catch (err) {
+      await deleteOrderImages(images)
+      throw err
+    }
 
     for (const li of lineItems) {
       await query(
@@ -165,6 +204,7 @@ export async function POST(req: NextRequest) {
       discountPercentage,
       discountAmount,
       total,
+      imageCount: images.length,
       items: lineItems.map((i) => ({ name: i.name, variantLabel: i.variantLabel, price: i.price, qty: i.qty })),
     })
   } catch (err) {

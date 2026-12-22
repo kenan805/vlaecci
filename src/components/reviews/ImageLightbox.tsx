@@ -47,15 +47,18 @@ export function ImageLightbox({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === 'ArrowRight' && count > 1) go(1)
+      if (e.key === 'Escape') {
+        // Close only the viewer, not a modal it was opened from.
+        e.stopPropagation()
+        onClose()
+      } else if (e.key === 'ArrowRight' && count > 1) go(1)
       else if (e.key === 'ArrowLeft' && count > 1) go(-1)
     }
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
-      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('keydown', onKey, true)
       document.body.style.overflow = prevOverflow
     }
   }, [onClose, go, count])

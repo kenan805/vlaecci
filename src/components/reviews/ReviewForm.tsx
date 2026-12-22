@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Star, ImagePlus, X, CheckCircle2, Clock } from 'lucide-react'
+import { Star, X, CheckCircle2, Clock } from 'lucide-react'
+import { PhotoPicker, type PickedPhoto } from '@/components/PhotoPicker'
 import { buildApiUrl } from '@/lib/api'
 import { compressImageFile } from '@/lib/compress-image'
 import type { ProductRating, ProductReview } from '@/lib/products'
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_IMAGES = 5
 const MAX_IMAGE_MB = 4
 const MAX_COMMENT = 2000
@@ -20,11 +20,6 @@ const inputClass =
 
 const selectChevron = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B5344' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
-}
-
-interface Picked {
-  file: File
-  preview: string
 }
 
 function FieldLabel({ htmlFor, children, hint }: { htmlFor?: string; children: React.ReactNode; hint?: string }) {
@@ -49,7 +44,6 @@ export function ReviewForm({
   onPublished?: (review: ProductReview, rating: ProductRating) => void
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
   const [rating, setRating] = useState(0)
   const [hover, setHover] = useState(0)
   const [comment, setComment] = useState('')
@@ -57,44 +51,15 @@ export function ReviewForm({
   const [hairType, setHairType] = useState('')
   const [hairTypeCustom, setHairTypeCustom] = useState('')
   const [website, setWebsite] = useState('')
-  const [picked, setPicked] = useState<Picked[]>([])
+  const [picked, setPicked] = useState<PickedPhoto[]>([])
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<'pending' | 'approved' | null>(null)
-
-  const pickedRef = useRef(picked)
-  pickedRef.current = picked
-  useEffect(() => () => pickedRef.current.forEach((p) => URL.revokeObjectURL(p.preview)), [])
 
   // Bring the form into view when it opens (the button that opens it sits in the section header).
   useEffect(() => {
     rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [result])
-
-  const onFiles = (list: FileList | null) => {
-    if (!list) return
-    setError('')
-    const next: Picked[] = []
-    for (const file of Array.from(list)) {
-      if (!ALLOWED_TYPES.includes(file.type)) {
-        setError('Yalnız JPG, PNG və WEBP şəkillər qəbul edilir')
-        continue
-      }
-      next.push({ file, preview: URL.createObjectURL(file) })
-    }
-    const merged = [...picked, ...next]
-    if (merged.length > MAX_IMAGES) {
-      merged.slice(MAX_IMAGES).forEach((p) => URL.revokeObjectURL(p.preview))
-      setError(`Ən çox ${MAX_IMAGES} şəkil yükləyə bilərsiniz`)
-    }
-    setPicked(merged.slice(0, MAX_IMAGES))
-    if (fileRef.current) fileRef.current.value = ''
-  }
-
-  const removeImage = (index: number) => {
-    URL.revokeObjectURL(picked[index].preview)
-    setPicked(picked.filter((_, i) => i !== index))
-  }
 
   const customHairType = hairType === CUSTOM_HAIR_TYPE
   const needsApproval = comment.trim() !== '' || picked.length > 0 || (customHairType && hairTypeCustom.trim() !== '')
@@ -307,40 +272,7 @@ export function ReviewForm({
           {/* Photos */}
           <div>
             <FieldLabel hint={`JPG, PNG, WEBP · ən çox ${MAX_IMAGES}`}>Şəkillər</FieldLabel>
-            <div className="flex flex-wrap gap-3">
-              {picked.map((p, i) => (
-                <div key={p.preview} className="relative h-20 w-20 overflow-hidden rounded-xl border border-sand-200">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.preview} alt="" className="h-full w-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => removeImage(i)}
-                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
-                    aria-label="Şəkli sil"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              ))}
-              {picked.length < MAX_IMAGES && (
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-sand-300 bg-cream-100/50 text-[11px] text-brown-100/70 hover:border-brown-300/40 hover:bg-cream-100 hover:text-brown-300 transition-colors"
-                >
-                  <ImagePlus size={20} />
-                  Əlavə et
-                </button>
-              )}
-            </div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              className="hidden"
-              onChange={(e) => onFiles(e.target.files)}
-            />
+            <PhotoPicker value={picked} onChange={setPicked} max={MAX_IMAGES} onError={setError} />
           </div>
 
           {/* Honeypot — hidden from people, bots tend to fill it */}
