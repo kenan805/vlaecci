@@ -10,6 +10,7 @@ const navLinks = [
   { href: '/', label: 'Ana Səhifə' },
   { href: '/mehsullar', label: 'Məhsullar' },
   { href: '/analiz', label: 'Saç Analizi' },
+  { href: '/bloq', label: 'Bloq' },
   { href: '/elaqe', label: 'Əlaqə' },
 ]
 

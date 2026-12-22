@@ -22,6 +22,7 @@ import {
   Images,
   Inbox,
   Star,
+  Newspaper,
 } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { CategoryManager } from './admin/CategoryManager'
@@ -36,6 +37,7 @@ import { OrdersAdmin } from './admin/OrdersAdmin'
 import { ResultsAdmin } from './admin/ResultsAdmin'
 import { MessagesAdmin } from './admin/MessagesAdmin'
 import { TestimonialsAdmin } from './admin/TestimonialsAdmin'
+import { BlogAdmin } from './admin/BlogAdmin'
 import { ReviewsAdmin } from './admin/ReviewsAdmin'
 import { ThemeToggle } from './admin/ThemeToggle'
 import { ToastProvider } from './admin/Toast'
@@ -50,6 +52,7 @@ type Tab =
   | 'leads'
   | 'results'
   | 'testimonials'
+  | 'blog'
   | 'messages'
   | 'discounts'
   | 'settings'
@@ -195,6 +198,7 @@ function AdminDashboardInner() {
     { id: 'leads' as Tab, label: 'Analiz nəticələri', icon: ClipboardList },
     { id: 'results' as Tab, label: 'Əvvəl / Sonra', icon: Images },
     { id: 'testimonials' as Tab, label: 'Müştəri rəyləri', icon: MessageSquare },
+    { id: 'blog' as Tab, label: 'Bloq', icon: Newspaper },
     { id: 'messages' as Tab, label: 'Mesajlar', icon: Inbox },
     { id: 'discounts' as Tab, label: 'Endirim kodları', icon: Tag },
     { id: 'settings' as Tab, label: 'Sayt ayarları', icon: Settings },
@@ -366,6 +370,7 @@ function AdminDashboardInner() {
             <ResultsAdmin products={products.map((p) => ({ id: p.id, name: p.name }))} onUpdate={fetchData} />
           )}
           {tab === 'testimonials' && <TestimonialsAdmin />}
+          {tab === 'blog' && <BlogAdmin products={products.map((p) => ({ id: p.id, name: p.name }))} />}
           {tab === 'messages' && <MessagesAdmin />}
           {tab === 'discounts' && <DiscountManager discounts={discounts} onSave={fetchData} />}
           {tab === 'settings' && <SiteSettingsAdmin />}

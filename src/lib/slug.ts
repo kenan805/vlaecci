@@ -1,4 +1,4 @@
-/** URL slugs for products — shared by the admin form and the API (no DB imports here). */
+/** URL slugs for products and blog posts — shared by the admin form and the API (no DB imports here). */
 
 /** "Saç uzadan serum & Blokator" → "sac-uzadan-serum-blokator" (Azerbaijani letters transliterated). */
 export function slugifyAz(text: string): string {

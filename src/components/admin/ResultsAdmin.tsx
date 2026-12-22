@@ -53,19 +53,23 @@ const EMPTY_FORM: FormState = {
   showOnHome: true,
 }
 
-function ImageSlot({
+export function ImageSlot({
   label,
   value,
   onChange,
+  aspectClassName = 'aspect-[4/5]',
 }: {
   label: string
+  aspectClassName?: string
   value: string
   onChange: (url: string) => void
 }) {
   return (
     <div>
       <span className={labelClassName}>{label}</span>
-      <div className="relative aspect-[4/5] rounded-xl border border-sand-200/70 bg-sand-200/30 overflow-hidden flex items-center justify-center">
+      <div
+        className={`relative ${aspectClassName} rounded-xl border border-sand-200/70 bg-sand-200/30 overflow-hidden flex items-center justify-center`}
+      >
         {value ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -89,7 +93,7 @@ function ImageSlot({
 }
 
 /** Selected products as removable chips plus a select to add more. */
-function ProductPicker({
+export function ProductPicker({
   products,
   value,
   onChange,

@@ -3,6 +3,7 @@
  * Everything here is derived from real site data: no invented ratings, reviews, stock,
  * shipping or return details. Fields we don't have (GTIN, shipping, returns) are omitted.
  */
+import type { BlogPost } from './blog'
 import type { ProductDetail, ProductReview } from './products'
 import { variantSize, type ProductVariant } from './variants'
 import { SITE_NAME, SITE_URL, DEFAULT_DESCRIPTION, absoluteUrl } from './site'
@@ -142,6 +143,41 @@ export function productJsonLd(product: ProductDetail): JsonLdObject {
     ...common,
     hasVariant: variants.map(variantNode),
     ...ratingNodes(product),
+  }
+}
+
+/** Breadcrumb trail; pass the same items the visible <Breadcrumbs> shows. */
+export function breadcrumbJsonLd(items: { name: string; href?: string }[]): JsonLdObject {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      // The last item is the current page; Google uses the page URL for it.
+      ...(c.href ? { item: absoluteUrl(c.href) } : {}),
+    })),
+  }
+}
+
+/** Blog article. The shop itself is the author: posts have no named writer. */
+export function blogPostJsonLd(post: BlogPost, description: string): JsonLdObject {
+  const url = absoluteUrl(`/bloq/${post.slug}`)
+  const shop = { '@type': 'Organization', '@id': ORGANIZATION_ID, name: SITE_NAME, url: SITE_URL }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    '@id': `${url}#article`,
+    mainEntityOfPage: url,
+    headline: post.title,
+    description,
+    ...(post.coverImage ? { image: [absoluteUrl(post.coverImage)] } : {}),
+    ...(post.publishedAt ? { datePublished: post.publishedAt } : {}),
+    ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
+    inLanguage: 'az',
+    author: shop,
+    publisher: { ...shop, logo: { '@type': 'ImageObject', url: absoluteUrl('/logo-mark.png'), width: 512, height: 512 } },
   }
 }
 

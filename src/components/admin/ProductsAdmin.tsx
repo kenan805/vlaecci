@@ -33,6 +33,7 @@ import { compressImageFile } from '@/lib/compress-image'
 import { isValidImageUrl } from '@/lib/parse-image-urls'
 import { variantSize, type ProductVariant } from '@/lib/variants'
 import { ConfirmModal } from './ConfirmModal'
+import { SlugField } from './SlugField'
 import { useToast } from './Toast'
 import { VariantEditor, fromDrafts, toDrafts, validateDrafts, type VariantDraft } from './VariantEditor'
 
@@ -465,44 +466,16 @@ function ProductFormModal({
           <input value={name} onChange={(e) => onNameChange(e.target.value)} className={fieldClassName} required />
         </div>
 
-        <div>
-          <label htmlFor="product-slug" className="block text-sm font-medium text-brown-100 mb-1.5">
-            Səhifə linki (URL)
-          </label>
-          <div className="flex gap-2">
-            <div className={`${fieldClassName} flex items-center min-w-0 flex-1 focus-within:ring-2 focus-within:ring-brown-300/20 focus-within:border-brown-300/50`}>
-              <span className="shrink-0 text-brown-100/60 text-sm">/mehsullar/</span>
-              <input
-                id="product-slug"
-                value={slug}
-                onChange={(e) => setSlug(e.target.value.toLowerCase())}
-                onBlur={() => setSlug((cur) => slugifyAz(cur))}
-                placeholder={slugifyAz(name) || 'mehsulun-adi'}
-                className="min-w-0 flex-1 bg-transparent outline-none text-sm"
-                spellCheck={false}
-                autoCapitalize="off"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setSlug(slugifyAz(name))}
-              disabled={!name.trim() || slug === slugifyAz(name)}
-              className="shrink-0 px-3 rounded-xl border border-sand-200 text-xs font-medium text-brown-100 hover:bg-sand-200/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              Addan yarat
-            </button>
-          </div>
-          {product && slug && slug !== product.slug ? (
-            <p className="mt-1.5 text-xs text-amber-700">
-              Link dəyişəcək. Köhnə link (/mehsullar/{product.slug}) avtomatik yeni ünvana yönləndiriləcək; Google
-              nəticələri yeni linkə bir neçə gün–həftə ərzində keçir.
-            </p>
-          ) : product && name.trim() && slug === product.slug && slug !== slugifyAz(name) ? (
-            <p className="mt-1.5 text-xs text-brown-100/70">
-              Link məhsulun adına uyğun deyil. Google üçün adla eyni olması daha yaxşıdır — “Addan yarat” düyməsini basın.
-            </p>
-          ) : null}
-        </div>
+        <SlugField
+          id="product-slug"
+          basePath="/mehsullar/"
+          value={slug}
+          onChange={setSlug}
+          source={name}
+          savedSlug={product?.slug}
+          placeholder="mehsulun-adi"
+          mismatchHint="Link məhsulun adına uyğun deyil. Google üçün adla eyni olması daha yaxşıdır — “Addan yarat” düyməsini basın."
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>

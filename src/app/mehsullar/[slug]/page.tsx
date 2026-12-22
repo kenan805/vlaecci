@@ -7,8 +7,8 @@ import { JsonLd } from '@/components/JsonLd'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { findRenamedProductSlug, getProductBySlug, type ProductDetail as ProductDetailData } from '@/lib/products'
 import { listHairTypes } from '@/lib/hair-types'
-import { absoluteUrl, pageMetadata, toMetaDescription } from '@/lib/site'
-import { productJsonLd } from '@/lib/structured-data'
+import { pageMetadata, toMetaDescription } from '@/lib/site'
+import { breadcrumbJsonLd, productJsonLd } from '@/lib/structured-data'
 
 export const dynamic = 'force-dynamic'
 export const dynamicParams = true
@@ -66,19 +66,7 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
       <Header />
       <main className="pt-24 pb-16 min-h-screen">
         <JsonLd data={productJsonLd(product)} />
-        <JsonLd
-          data={{
-            '@context': 'https://schema.org',
-            '@type': 'BreadcrumbList',
-            itemListElement: crumbs.map((c, i) => ({
-              '@type': 'ListItem',
-              position: i + 1,
-              name: c.name,
-              // The last item is the current page; Google uses the page URL for it.
-              ...(c.href ? { item: absoluteUrl(c.href) } : {}),
-            })),
-          }}
-        />
+        <JsonLd data={breadcrumbJsonLd(crumbs)} />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 mb-8">
           <Breadcrumbs items={crumbs} />
         </div>
