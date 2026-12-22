@@ -1,14 +1,16 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ShoppingBag, Trash2, Minus, Plus, Loader2, Tag, X, Check, ArrowRight } from 'lucide-react'
+import { ShoppingBag, Trash2, Minus, Plus, Loader2, Tag, X, Check, ArrowRight, MessageCircle } from 'lucide-react'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { ProductImage } from '@/components/ProductImage'
+import { PhotoPicker, type PickedPhoto } from '@/components/PhotoPicker'
 import { cartKey, useCart } from '@/lib/cart'
 import { apiFetch } from '@/lib/api'
+import { compressImageFile } from '@/lib/compress-image'
 import { formatAzPhone, isValidAzPhone, PHONE_PLACEHOLDER } from '@/lib/phone'
 import { whatsappHref } from '@/lib/contact-phone'
 import { getContactPhoneNow } from '@/lib/use-contact-phone'
@@ -26,7 +28,15 @@ interface OrderResponse {
   discountPercentage: number
   discountAmount: number
   total: number
+  /** Photos that were actually stored with the order. */
+  imageCount: number
   items: OrderResponseItem[]
+}
+
+interface PlacedOrder {
+  orderId: string
+  whatsappUrl: string
+  photosFailed: boolean
 }
 
 interface AppliedDiscount {
@@ -39,6 +49,10 @@ interface DiscountCheckResponse {
   percentage?: number
   reason?: string
 }
+
+const MAX_PHOTOS = 3
+/** Vercel rejects request bodies over 4.5MB, so the photos together must stay below that. */
+const MAX_PHOTOS_BYTES = 4 * 1024 * 1024
 
 const inputClass =
   'w-full px-4 py-3 rounded-xl border border-sand-200 bg-cream-50 text-sm text-brown-300 placeholder:text-brown-100/50 focus:outline-none focus:ring-2 focus:ring-brown-300/20 focus:border-brown-300/40 transition-colors'
@@ -65,12 +79,19 @@ export default function CartPage() {
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
   const [note, setNote] = useState('')
+  const [photos, setPhotos] = useState<PickedPhoto[]>([])
+  const [photoError, setPhotoError] = useState('')
 
   // submission
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
   const [orderError, setOrderError] = useState('')
-  const [success, setSuccess] = useState<OrderResponse | null>(null)
+  const [success, setSuccess] = useState<PlacedOrder | null>(null)
+
+  // The confirmation is much shorter than the form: without this, phones end up at the footer.
+  useEffect(() => {
+    if (success) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [success])
 
   const discountAmount = discount ? (subtotal * discount.percentage) / 100 : 0
   const total = subtotal - discountAmount
@@ -128,20 +149,30 @@ export default function CartPage() {
 
     setSubmitting(true)
     try {
-      const res = await apiFetch('/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: items.map((i) => ({ productId: i.productId, variantId: i.variantId ?? null, qty: i.qty })),
-          customer: {
-            name: name.trim(),
-            phone: phone.trim(),
-            address: address.trim(),
-            note: note.trim(),
-          },
-          code: discount?.code || undefined,
-        }),
+      const order = JSON.stringify({
+        items: items.map((i) => ({ productId: i.productId, variantId: i.variantId ?? null, qty: i.qty })),
+        customer: {
+          name: name.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          note: note.trim(),
+        },
+        code: discount?.code || undefined,
       })
+      let request: RequestInit = { headers: { 'Content-Type': 'application/json' }, body: order }
+      if (photos.length > 0) {
+        const files = await Promise.all(photos.map((p) => compressImageFile(p.file, 1280, 0.8))).catch(() => {
+          throw new Error('Şəkil açıla bilmədi. Onu silib başqa şəkil seçin.')
+        })
+        if (files.reduce((sum, f) => sum + f.size, 0) > MAX_PHOTOS_BYTES) {
+          throw new Error('Şəkillər çox böyükdür. Birini silib yenidən cəhd edin.')
+        }
+        const form = new FormData()
+        form.set('order', order)
+        files.forEach((f) => form.append('images', f))
+        request = { body: form }
+      }
+      const res = await apiFetch('/orders', { method: 'POST', ...request })
       const data = (await res.json()) as OrderResponse & { error?: string }
       if (!res.ok) throw new Error(data.error || 'Sifariş yaradıla bilmədi')
 
@@ -161,6 +192,7 @@ export default function CartPage() {
       lines.push(`Ad: ${name.trim()}`)
       lines.push(`Tel: ${phone.trim()}`)
       if (address.trim()) lines.push(`Ünvan: ${address.trim()}`)
+      if (data.imageCount > 0) lines.push(`Şəkil: ${data.imageCount} ədəd (sifarişə əlavə olunub)`)
 
       // The number set in admin "Sayt ayarları" (falls back to the default if it can't be loaded).
       const url = whatsappHref(await getContactPhoneNow(), lines.join('\n'))
@@ -169,7 +201,8 @@ export default function CartPage() {
       }
 
       clear()
-      setSuccess(data)
+      setPhotos([])
+      setSuccess({ orderId: data.orderId, whatsappUrl: url, photosFailed: photos.length > data.imageCount })
     } catch (e) {
       setOrderError(e instanceof Error ? e.message : 'Sifariş yaradıla bilmədi')
     } finally {
@@ -200,8 +233,22 @@ export default function CartPage() {
         <p className="font-mono text-lg text-brown-300 mb-5">#{success.orderId.slice(0, 8)}</p>
         <p className="text-brown-100/80 text-sm leading-relaxed mb-8">
           Sizi WhatsApp-a yönləndiririk — sifarişi təsdiqləmək üçün açılan mesajı bizə göndərin. Pəncərə açılmadısa,
-          zəhmət olmasa bizimlə birbaşa əlaqə saxlayın.
+          aşağıdakı düyməni basın.
         </p>
+        {success.photosFailed && (
+          <p className="mb-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-700">
+            Sifariş qəbul olundu, amma şəkilləri yükləmək alınmadı. Zəhmət olmasa, onları WhatsApp-da göndərin.
+          </p>
+        )}
+        <a
+          href={success.whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mb-6 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-accent-sage/20 px-6 font-medium text-brown-300 transition-colors hover:bg-accent-sage/30"
+        >
+          <MessageCircle size={18} />
+          WhatsApp-da təsdiqlə
+        </a>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link
             href="/"
@@ -431,6 +478,20 @@ export default function CartPage() {
                 rows={3}
                 className={`${inputClass} resize-none`}
               />
+              <div>
+                <p className="text-sm text-brown-300">
+                  Saçınızın şəkli <span className="text-xs text-brown-100/70">(istəyə bağlı, ən çox {MAX_PHOTOS})</span>
+                </p>
+                <p className="mb-2.5 mt-0.5 text-xs leading-relaxed text-brown-100/80">
+                  Şəkil əlavə edin, saçınıza uyğun məhsul da tövsiyə edək. Şəkli yalnız biz görürük.
+                </p>
+                <PhotoPicker value={photos} onChange={setPhotos} max={MAX_PHOTOS} onError={setPhotoError} />
+                {photoError && (
+                  <p className="mt-2 text-xs text-red-500" role="alert">
+                    {photoError}
+                  </p>
+                )}
+              </div>
 
               {formError && <p className="text-xs text-red-500">{formError}</p>}
               {orderError && <p className="text-xs text-red-500">{orderError}</p>}
