@@ -310,6 +310,22 @@ async function initSchema() {
     WHERE s.id = p.id;
   `)
 
+  // Questions about a product. Shown on the site only once answered and published by the admin.
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS product_questions (
+      id TEXT PRIMARY KEY,
+      product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      author_name TEXT,
+      question TEXT NOT NULL,
+      answer TEXT,
+      is_published BOOLEAN NOT NULL DEFAULT false,
+      ip_hash TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      answered_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS idx_product_questions_product ON product_questions(product_id, is_published);
+  `)
+
   // Hair types offered on review forms, managed from the admin panel. Seeded with the built-in
   // list only when the table is first created, so types the admin deletes don't come back.
   const hairTypesExisted = await db.query<{ exists: boolean }>(
